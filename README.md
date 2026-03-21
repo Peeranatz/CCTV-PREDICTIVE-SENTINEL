@@ -1,197 +1,298 @@
 ﻿# CCTV Predictive Sentinel
 
-AI & IoT for real-time factory safety (DENSO Smart Safe Hackathon 2026).
+ระบบต้นแบบ AI + IoT สำหรับเฝ้าระวังความปลอดภัยในโรงงานแบบเชิงคาดการณ์ (Predictive Safety) โดยใช้ภาพจาก CCTV เดิมให้เกิดประโยชน์มากกว่าแค่ดูย้อนหลัง
 
-This repository provides a working prototype for:
+เอกสารนี้เขียนเพื่อให้เพื่อนร่วมทีมสามารถ:
 
-- Object detection + tracking from CCTV/video
-- Speed estimation and trajectory prediction
-- Risk evaluation (collision, zone intrusion, speeding)
-- Alert handling and event logging
-- Streamlit dashboard for analysis, video test lab, and diagnostics
+- โคลนโปรเจกต์แล้วรันได้ทันที
+- เข้าใจว่าแต่ละโหมดคือ Real หรือ Mock
+- รู้จุดเชื่อมระหว่าง Pipeline และ Dashboard
+- Debug ปัญหาหน้างานได้เร็ว
+- ทำงานร่วมกันใน Git ได้เป็นมาตรฐานเดียวกัน
 
-## What Is Included
+## 1) ภาพรวมระบบ
 
-- Real pipeline entrypoint: `main.py`
-- Streamlit dashboard with upload-and-analyze workflow: `src/dashboard/app.py`
-- SQLite event storage: `src/utils/database.py`
-- Config-driven zones and thresholds: `config/settings.yaml`
-- PowerShell helper scripts that force project venv usage: `scripts/*.ps1`
+ความสามารถหลักของโปรเจกต์:
 
-## 1) Clone And Run (Recommended)
+- ตรวจจับและติดตามวัตถุจากกล้อง/วิดีโอ
+- คำนวณความเร็วการเคลื่อนที่
+- พยากรณ์ trajectory ล่วงหน้า
+- ประเมินความเสี่ยงแบบ SPEEDING, COLLISION, ZONE_INTRUSION
+- บันทึกเหตุการณ์ลง SQLite
+- แสดงผลผ่าน Streamlit Dashboard พร้อม Video Test Lab
 
-### Windows
+ไฟล์สำคัญ:
+
+- Entry pipeline: `main.py`
+- Dashboard: `src/dashboard/app.py`
+- Config: `config/settings.yaml`
+- Database layer: `src/utils/database.py`
+- สคริปต์รันแบบบังคับใช้ venv โปรเจกต์: `scripts/*.ps1`
+
+## 2) การติดตั้งแบบแนะนำ (Windows)
 
 ```powershell
 git clone https://github.com/Peeranatz/-CCTV-PREDICTIVE-SENTINEL.git
 Set-Location -Path .\-CCTV-PREDICTIVE-SENTINEL
 
-# one-time setup
+# ติดตั้งครั้งแรก: สร้าง venv + ลง dependencies
 scripts\setup.bat
-
-# run dashboard
-powershell -ExecutionPolicy Bypass -File .\scripts\run_dashboard.ps1
 ```
 
-Open: `http://localhost:8501`
+หลังติดตั้งแล้ว ให้รันผ่านสคริปต์ใน `scripts` เป็นหลัก เพื่อป้องกันปัญหาใช้ Python ผิด environment
 
-### Mac/Linux
+## 3) การติดตั้งแบบแนะนำ (Mac/Linux)
 
 ```bash
 git clone https://github.com/Peeranatz/-CCTV-PREDICTIVE-SENTINEL.git
 cd -CCTV-PREDICTIVE-SENTINEL
 
-# one-time setup
 chmod +x scripts/setup.sh
 ./scripts/setup.sh
 
-# run dashboard
 source venv/bin/activate
-python -m streamlit run src/dashboard/app.py
 ```
 
-## 2) Core Run Commands
+## 4) คำสั่งใช้งานหลัก
 
-### Pipeline (OpenCV window)
+### 4.1 รัน Dashboard
 
 ```powershell
-# demo mode (mock tracking path, no model requirement)
+powershell -ExecutionPolicy Bypass -File .\scripts\run_dashboard.ps1
+```
+
+เปิดเบราว์เซอร์ที่ `http://localhost:8501`
+
+### 4.2 รัน Pipeline โหมดเดโม
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_demo.ps1
+```
 
-# video mode
+เหมาะสำหรับเช็ก flow ทั้งระบบโดยไม่ต้องพึ่งโมเดลจริง
+
+### 4.3 รัน Pipeline กับวิดีโอ
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_video.ps1
+```
 
-# custom video
+หรือระบุไฟล์เอง:
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_video.ps1 -Source "data/sample_demo.mp4"
 ```
 
-### Tests
+### 4.4 รัน Unit Tests
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_tests.ps1
 ```
 
-## 3) Dashboard Workflow (Video Test Lab)
+## 5) การใช้งาน Dashboard แบบละเอียด
 
-1. Upload a video in `Video Test Lab`.
-2. Draw zones in `Zone Editor`.
-	- Select `Editing risk level`: `HIGH`, `MEDIUM`, `LOW`
-	- Draw rectangles directly on the video reference frame.
-3. Optional: click `Save drawn zones to config/settings.yaml` to persist zones.
-4. Configure analysis options:
-	- `Use demo tracking`: OFF for real YOLO/ByteTrack attempt
-	- `Auto realtime on upload`: ON to start immediately after upload
-	- `Strict real mode`: ON to fail if fallback/mock path is used
-	- `Export annotated video`: ON to download processed output
-	- `Max frames`: suggested `300` for quick QA
-	- `Frame stride`: suggested `1` (or `2` on slower machines)
-5. Inspect outputs:
-	- Analysis mode (`REAL_YOLO_BYTETRACK`, `MIXED...`, `MOCK...`)
-	- FPS / latency metrics
-	- Preview frames
-	- Detected event log
-	- Timeline scrubber and jump-to-event frame
-	- Download annotated MP4
+Dashboard มีโหมดสำคัญคือ `Video Test Lab` สำหรับอัปโหลดวิดีโอและวิเคราะห์แบบกึ่งเรียลไทม์
 
-## 4) Analysis Mode Meaning
+ขั้นตอนแนะนำ:
 
-- `REAL_YOLO_BYTETRACK`: full real model + tracker path
-- `MIXED_REAL_WITH_FALLBACK`: model started but fallback occurred some frames
-- `MOCK_NO_MODEL`: model unavailable, running fallback path
-- `MOCK_DEMO`: demo mode explicitly enabled
+1. อัปโหลดวิดีโอในส่วน Video Test Lab
+2. เปิด Zone Editor และเลือกระดับความเสี่ยงที่ต้องการวาด
+3. วาดพื้นที่เสี่ยงบนเฟรมอ้างอิง
+4. กดบันทึกโซนลง `config/settings.yaml` หากต้องการใช้งานต่อในการรันครั้งถัดไป
+5. ตั้งค่า analysis options ตามสเปกเครื่องและจุดประสงค์
+6. กดเริ่มวิเคราะห์
+7. ตรวจผลลัพธ์จาก KPI, Event Log, Timeline, Preview Frame และไฟล์วิดีโอที่ annotate
 
-## 5) Configuration Reference
+คำอธิบาย options ที่ใช้บ่อย:
 
-Main runtime config is in `config/settings.yaml`.
+- `Use demo tracking`: เปิดเพื่อบังคับใช้เส้นทาง mock
+- `Auto realtime on upload`: อัปโหลดแล้วเริ่มวิเคราะห์ทันที
+- `Strict real mode`: ถ้าเจอ fallback จะถือว่าการรัน real ไม่ผ่าน
+- `Export annotated video`: ส่งออกวิดีโอพร้อมกรอบ/ข้อความประกอบ
+- `Max frames`: จำกัดจำนวนเฟรมเพื่อควบคุมเวลา
+- `Frame stride`: ข้ามเฟรมเพื่อลดภาระเครื่อง
 
-Important fields:
+## 6) ความหมายสถานะ REAL/MOCK
 
-- `camera.source`: `0` webcam index, file path, or RTSP URL
-- `model.weights`: YOLO weight file (e.g. `yolov8n.pt`)
-- `model.device`: `cpu` or `cuda:0`
-- `speed.pixels_per_meter`: camera calibration value
-- `speed.speed_limit_kmh`: speed alert threshold
-- `prediction.lookahead_seconds`: forecast horizon
-- `prediction.collision_threshold_px`: collision distance threshold
-- `zones`: polygon risk regions
+ระบบรายงาน Analysis Mode เพื่อช่วยยืนยันความน่าเชื่อถือของการทดสอบ:
 
-## 6) Project Structure
+- `REAL_YOLO_BYTETRACK`: ใช้โมเดลและ tracker จริงครบเส้นทาง
+- `MIXED_REAL_WITH_FALLBACK`: เริ่มแบบ real แต่บางช่วง fallback
+- `MOCK_NO_MODEL`: ไม่พบ/ใช้โมเดลจริงไม่ได้ จึงใช้ mock
+- `MOCK_DEMO`: ผู้ใช้เปิด demo mode ด้วยตนเอง
+
+แนวทางตีความผล:
+
+- งานที่ต้องการหลักฐานประสิทธิภาพโมเดล ควรใช้ `REAL_YOLO_BYTETRACK`
+- ถ้าเป็น `MIXED` ให้ตรวจสาเหตุ fallback เพิ่มก่อนสรุปผล
+
+## 7) โครงสร้างโปรเจกต์
 
 ```text
 cctv-predictive-sentinel/
 |- main.py
 |- requirements.txt
+|- .env.example
+|- .gitignore
 |- config/
 |  `- settings.yaml
 |- src/
 |  |- detection/
+|  |  |- detector.py
+|  |  `- tracker.py
 |  |- prediction/
+|  |  |- speed_estimator.py
+|  |  |- trajectory.py
+|  |  `- risk_engine.py
 |  |- alert/
+|  |  `- rule_engine.py
 |  |- dashboard/
+|  |  `- app.py
 |  `- utils/
+|     |- camera.py
+|     |- config.py
+|     |- database.py
+|     |- logger.py
+|     `- visualizer.py
 |- scripts/
-|  |- setup.bat
 |  |- setup.sh
+|  |- setup.bat
 |  |- run_demo.ps1
 |  |- run_video.ps1
 |  |- run_dashboard.ps1
 |  |- run_tests.ps1
 |  `- run_all.ps1
 |- tests/
+|- docs/
+|  `- system-flow.md
 |- data/
 |- logs/
 `- screenshots/
 ```
 
-## 7) What Gets Committed vs Ignored
+## 8) การตั้งค่าใน config/settings.yaml
 
-Included in git:
+ค่าที่ควรรู้ก่อนใช้งานจริง:
 
-- Source code
-- Config templates
-- Tests
-- Scripts
-- `.gitkeep` placeholders
+- `camera.source`
+  - `0` คือ webcam ตัวแรก
+  - ใส่ path วิดีโอ หรือ RTSP URL ได้
+- `model.weights`
+  - เช่น `yolov8n.pt`, `yolov8s.pt`
+- `model.device`
+  - `cpu` หรือ `cuda:0`
+- `speed.pixels_per_meter`
+  - ต้อง calibrate ตามมุมกล้องจริง
+- `speed.speed_limit_kmh`
+  - เกณฑ์ความเร็วสูงสุดที่ยอมรับ
+- `prediction.lookahead_seconds`
+  - ช่วงเวลาที่ใช้พยากรณ์ล่วงหน้า
+- `prediction.collision_threshold_px`
+  - ระยะที่ตีความเป็นเสี่ยงชน
+- `zones`
+  - พื้นที่เสี่ยงหลายระดับจาก Zone Editor
 
-Ignored from git (important):
+## 9) ระบบฐานข้อมูลและการเชื่อม Dashboard
+
+สถาปัตยกรรมปัจจุบันเชื่อมผ่าน SQLite:
+
+- `main.py` เป็นฝั่ง Producer เขียนเหตุการณ์ลง DB
+- `src/dashboard/app.py` เป็นฝั่ง Consumer อ่านเหตุการณ์ขึ้นมาแสดง
+
+ถ้าไม่มีข้อมูลใน DB หรืออ่านไม่ได้ Dashboard จะ fallback เป็น mock data ตามดีไซน์
+
+## 10) มาตรฐานไฟล์ที่ควร Push และไม่ควร Push
+
+ไฟล์ที่ควรอยู่ใน Git:
+
+- โค้ดทั้งหมดใน `src`
+- `config/settings.yaml`
+- `scripts`
+- `tests`
+- เอกสารใน `docs`
+- ไฟล์โครงสร้างว่างแบบ `.gitkeep`
+
+ไฟล์ที่ไม่ควรถูก push:
 
 - `venv/`, `.venv/`
-- runtime logs in `logs/*.log`
-- uploaded videos in `data/uploads/`
-- exported outputs in `data/outputs/`
-- local screenshots and model weights (`*.pt`)
+- log runtime (`logs/*.log`)
+- ไฟล์อัปโหลด (`data/uploads/`)
+- ไฟล์ผลลัพธ์ (`data/outputs/`)
+- ไฟล์ภาพชั่วคราวใน screenshots
+- model weights ในเครื่อง (`*.pt`)
+- วิดีโอสุ่มใน `data/*.mp4` ยกเว้น `data/sample_demo.mp4`
 
-See `.gitignore` for full list.
+ตรวจเพิ่มได้จาก `.gitignore`
 
-## 8) Troubleshooting
+## 11) Troubleshooting ที่เจอบ่อย
 
-### `ModuleNotFoundError: cv2`
-
-Install deps into project venv and run with project Python:
+### 11.1 เจอ `ModuleNotFoundError: cv2`
 
 ```powershell
-Set-Location .
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
-.\venv\Scripts\python.exe main.py --source data/sample_demo.mp4
 ```
 
-### PowerShell execution policy blocks scripts
+ยืนยันว่าใช้ interpreter จาก venv โปรเจกต์:
+
+```powershell
+.\venv\Scripts\python.exe -c "import sys; print(sys.executable)"
+```
+
+### 11.2 รันสคริปต์ PowerShell ไม่ได้เพราะ policy
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-### Dashboard canvas plugin compatibility issues
+### 11.3 Dashboard ขึ้น mock ทั้งที่อยากได้ real
 
-- Restart Streamlit after updates
-- Ensure dependencies are installed from `requirements.txt`
+- ปิด `Use demo tracking`
+- ปิด `Strict real mode` ชั่วคราวเพื่อเช็กสาเหตุ
+- ตรวจว่าโหลดโมเดลได้จริงและมีการตรวจจับเกิดขึ้น
 
-## 9) Development Notes
+### 11.4 ผลวิเคราะห์ช้าบนเครื่องสเปกต่ำ
 
-- Tests currently validate core pipeline modules (`11 passed` expected).
-- Dashboard has both real-data and fallback/mock behavior by design.
-- For production real-time deployment, consider continuous camera service + websocket/event bus architecture.
+- ลด `Max frames`
+- เพิ่ม `Frame stride`
+- ใช้ขนาดโมเดลเล็กลง เช่น `yolov8n.pt`
 
-## 10) License / Usage
+## 12) แนวทางทำงานร่วมกันในทีม
 
-Prototype for educational/hackathon use. Add your preferred license in a `LICENSE` file if required.
+workflow แนะนำ:
+
+1. `git pull` ก่อนเริ่มงานทุกครั้ง
+2. แก้โค้ดและทดสอบในเครื่อง
+3. รัน `scripts/run_tests.ps1`
+4. อัปเดตเอกสารเมื่อเปลี่ยนพฤติกรรมระบบ
+5. commit message ให้สื่อสารชัด เช่น
+   - `feat: add timeline jump-to-event`
+   - `fix: handle mock fallback counter safely`
+   - `docs: rewrite README in Thai`
+
+## 13) คำสั่ง Git พื้นฐานสำหรับโปรเจกต์นี้
+
+```powershell
+git status
+git add .
+git commit -m "docs: ปรับ README ภาษาไทยแบบละเอียด"
+git push origin main
+```
+
+## 14) ขอบเขตงานปัจจุบัน
+
+สถานะปัจจุบันของโปรเจกต์:
+
+- มี pipeline ทำงานจริงได้
+- มี dashboard สำหรับ test/inspect ได้ครบพอสำหรับ demo
+- รองรับ fallback สำหรับสภาพแวดล้อมที่ยังไม่พร้อม model จริง
+- มี unit tests สำหรับแกนหลัก
+
+สำหรับ production จริงควรต่อยอดเรื่อง:
+
+- model serving และ monitoring ที่เข้มขึ้น
+- event streaming แบบ real-time (socket/message bus)
+- ระบบ auth, audit trail และ retention policy
+
+## 15) License
+
+โปรเจกต์นี้เป็น prototype เพื่อการเรียนรู้/แข่งขัน หากต้องการใช้งานเชิงพาณิชย์ให้เพิ่มไฟล์ LICENSE และ policy ภายในองค์กรให้ชัดเจน
