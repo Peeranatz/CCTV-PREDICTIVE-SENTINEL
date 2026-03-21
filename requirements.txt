@@ -1,0 +1,40 @@
+﻿# ================================================================
+# CCTV Predictive Sentinel — Requirements
+# Python 3.11+
+# ================================================================
+
+# Core CV & AI
+ultralytics>=8.2.0
+opencv-python>=4.9.0
+numpy>=1.26.0
+Pillow>=10.3.0
+
+# Prediction
+filterpy>=1.4.5
+scipy>=1.13.0
+
+# Dashboard
+streamlit>=1.35.0
+streamlit-drawable-canvas>=0.9.3
+plotly>=5.22.0
+
+# API (optional)
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+
+# Database
+sqlalchemy>=2.0.30
+pandas>=2.2.0
+
+# IoT / Networking
+paho-mqtt>=2.1.0
+requests>=2.32.0
+
+# Utils
+pyyaml>=6.0.1
+python-dotenv>=1.0.1
+loguru>=0.7.2
+rich>=13.7.0
+
+# Testing
+pytest>=8.2.0

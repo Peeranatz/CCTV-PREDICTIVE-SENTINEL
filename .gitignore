@@ -1,0 +1,31 @@
+﻿__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite
+.DS_Store
+.vscode/
+
+# Runtime outputs
+logs/*.log
+data/uploads/
+data/outputs/
+data/*.mp4
+!data/sample_demo.mp4
+screenshots/*.jpg
+screenshots/*.png
+
+# Local downloaded model weights
+*.pt
+
+# Streamlit cache/state
+.streamlit/
