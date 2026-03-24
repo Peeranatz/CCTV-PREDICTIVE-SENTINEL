@@ -26,6 +26,8 @@ screenshots/*.png
 
 # Local downloaded model weights
 *.pt
+*.mp4
+
 
 # Streamlit cache/state
 .streamlit/

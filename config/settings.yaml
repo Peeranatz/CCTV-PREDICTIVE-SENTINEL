@@ -37,44 +37,16 @@ zones:
   - 0
   - 255
   polygon:
-  - - 634
-    - 161
-  - - 732
-    - 161
-  - - 732
-    - 499
-  - - 634
-    - 499
-- name: USER_ZONE_MEDIUM_1
-  risk_level: MEDIUM
-  color:
-  - 0
-  - 100
-  - 255
-  polygon:
-  - - 406
-    - 89
-  - - 610
-    - 89
-  - - 610
-    - 258
-  - - 406
-    - 258
-- name: USER_ZONE_LOW_1
-  risk_level: LOW
-  color:
-  - 0
-  - 255
-  - 255
-  polygon:
-  - - 674
-    - 58
-  - - 841
-    - 58
-  - - 841
-    - 181
-  - - 674
-    - 181
+  - - 553
+    - 473
+  - - 632
+    - 522
+  - - 346
+    - 746
+  - - 248
+    - 668
+  - - 550
+    - 471
 alerts:
   cooldown_seconds: 5.0
   min_confidence_for_alert: 0.6
